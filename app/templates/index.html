@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Drama Studio</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🎬</span>
+      <div>
+        <h1>AI Drama Studio</h1>
+        <p class="tagline">Idea → Nepali story → scenes → images → video. Everything local.</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status" id="status-pills" aria-live="polite">
+        <span class="pill pill-muted">Checking local services…</span>
+      </div>
+      <button class="btn btn-ghost" id="models-open" type="button"
+              aria-controls="models-drawer" aria-expanded="false"
+              title="Hardware-aware model setup, compatibility, storage and local benchmarks">Models</button>
+      <button class="btn btn-ghost tools-open-btn" id="tools-open" type="button"
+              aria-controls="tools-drawer" aria-expanded="false"
+              title="Every local engine, CPU and memory, start and stop controls">Tools</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="dashboard">
+      <div class="section-head">
+        <h2>Your projects</h2>
+        <div class="head-actions">
+          <button class="btn btn-ghost" id="refresh-btn" type="button" title="Reload projects and service status">⟳ Refresh</button>
+          <label class="toggle">
+            <input type="checkbox" id="show-archived">
+            Show archived
+          </label>
+          <button class="btn btn-ghost" id="import-backup-btn" type="button"
+                  title="Restore a project backup ZIP as a new project">Import backup</button>
+          <input type="file" id="import-backup-file" accept=".zip,application/zip" hidden>
+          <button class="btn btn-primary" id="new-project-btn" type="button">+ New project</button>
+        </div>
+      </div>
+
+      <p class="empty" id="empty-state" hidden>
+        No projects yet. Create one to start your first drama.
+      </p>
+      <div class="grid" id="project-grid"></div>
+
+      <section id="trash-section" hidden>
+        <div class="section-head">
+          <h2>Recently deleted</h2>
+          <p class="muted small">Deleting a project moves it here — restore it any time.</p>
+        </div>
+        <div class="stack" id="trash-list"></div>
+      </section>
+
+      <section id="storage-section">
+        <div class="section-head">
+          <h2>Storage</h2>
+          <p class="muted small">What each project uses on this Mac. Nothing is uploaded.</p>
+        </div>
+        <div class="panel" id="storage-panel">
+          <p class="muted small">Measuring project folders…</p>
+        </div>
+      </section>
+    </section>
+
+    <section id="new-project" hidden>
+      <div class="section-head">
+        <h2>New project</h2>
+        <button class="btn btn-ghost" id="cancel-project-btn" type="button">Cancel</button>
+      </div>
+
+      <form id="project-form" class="form" novalidate>
+        <div class="field">
+          <label for="title">Project title <span class="req">required</span></label>
+          <input id="title" name="title" type="text" maxlength="120" required
+                 placeholder="e.g. The Letter From My Village">
+        </div>
+
+        <div class="field">
+          <label for="idea">Story idea or topic</label>
+          <textarea id="idea" name="idea" rows="4" maxlength="4000"
+                    placeholder="e.g. A young woman in a hill village finds an old letter that changes how she sees her mother."></textarea>
+          <p class="help">A sentence is enough. The story generator expands it in Nepali.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="language">Language</label>
+            <select id="language" name="language">
+              <option value="ne" selected>Nepali (नेपाली)</option>
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="aspect_ratio">Video format</label>
+            <select id="aspect_ratio" name="aspect_ratio">
+              <option value="9:16" selected>Vertical 9:16 (Shorts / Reels / TikTok)</option>
+              <option value="16:9">Widescreen 16:9</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="target_duration_sec">Target duration</label>
+            <select id="target_duration_sec" name="target_duration_sec">
+              <option value="30">30 seconds</option>
+              <option value="45">45 seconds</option>
+              <option value="60" selected>60 seconds</option>
+              <option value="90">90 seconds</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="style">Visual style</label>
+            <select id="style" name="style">
+              <option value="cinematic 3D render">Cinematic 3D render (CGI)</option>
+              <option value="cinematic 2D animation">Cinematic 2D animation (flat / cel)</option>
+              <option value="cinematic animated drama" selected>Cinematic animated drama</option>
+              <option value="cinematic realistic drama">Cinematic realistic drama (live-action)</option>
+              <option value="oil painting">Oil painting</option>
+              <option value="anime style">Anime style</option>
+              <option value="watercolor storybook">Watercolor storybook</option>
+              <option value="comic book illustration">Comic / graphic novel</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="audience">Audience / tone <span class="optional">optional</span></label>
+          <input id="audience" name="audience" type="text" maxlength="200"
+                 placeholder="e.g. family audience, emotional, hopeful">
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="create-btn">Create project</button>
+          <span class="form-error" id="form-error" role="alert"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="story-studio" hidden>
+      <div class="studio-head">
+        <div>
+          <button class="btn btn-ghost" id="story-back-btn" type="button">← All projects</button>
+          <h2 id="story-project-title">Story Studio</h2>
+          <p class="studio-meta" id="story-project-meta"></p>
+        </div>
+      </div>
+
+      <div class="flow-bar">
+        <div class="flow-steps" id="flow-steps" role="tablist" aria-label="Project steps"></div>
+        <div class="flow-controls">
+          <button class="btn" id="flow-back" type="button" title="Previous step">← Back</button>
+          <button class="btn" id="flow-next-btn" type="button" title="Next step">Next step →</button>
+          <button class="btn" id="flow-pipeline" type="button" title="Open full production — the one place that starts a run">Production</button>
+          <button class="btn btn-ghost" id="flow-reload" type="button" title="Re-read step status and locks">Refresh</button>
+          <button class="btn btn-danger" id="flow-delete" type="button" title="Delete generated assets; locked assets and exports are kept">Delete assets…</button>
+          <span class="muted small" id="flow-next"></span>
+        </div>
+        <div class="flow-engines" id="flow-engines" aria-label="Local engines"></div>
+      </div>
+
+              <div class="panel" id="story-brief-panel" data-steps="story">
+        <div class="panel-head">
+          <h3>Story brief</h3>
+          <span class="muted small">Describe the drama and pick its look. This form folds away once the story exists — open it again with “Regenerate story”.</span>
+        </div>
+        <div class="field">
+          <label for="story-idea">Story idea or topic</label>
+          <textarea id="story-idea" rows="3" maxlength="4000"
+            placeholder="A student misses the last bus home and an older stranger keeps her company on the road."></textarea>
+        </div>
+        <div class="field">
+          <label for="project-style">Visual style <span class="muted small">(whole project)</span></label>
+          <select id="project-style"></select>
+          <p class="help">Applies to every character, scene image and clip. Changing it marks
+            existing images and clips stale so you can redraw them — nothing is deleted.</p>
+        </div>
+        <div class="studio-controls">
+          <div class="field compact">
+            <label for="story-length">Story length</label>
+            <select id="story-length">
+              <option value="1">Single scene — 1 scene</option>
+              <option value="3" selected>Short — 3 scenes (fastest)</option>
+              <option value="">Standard — from target duration</option>
+              <option value="6">Detailed — 6 scenes</option>
+              <option value="12">Full minute — 12 scenes (~5 s each)</option>
+              <option value="8">Full — 8 scenes</option>
+            </select>
+          </div>
+          <div class="field compact">
+            <label for="story-provider">Provider</label>
+            <select id="story-provider"></select>
+          </div>
+          <div class="field compact">
+            <label for="story-model">Model</label>
+            <select id="story-model"></select>
+          </div>
+          <button class="btn" id="test-model-btn" type="button" title="Check the provider answers without generating a story">Test provider</button>
+          <button class="btn btn-primary" id="generate-story-btn" type="button">Generate story</button>
+        </div>
+        <p class="muted small" id="story-provider-note"></p>
+      </div>
+
+
+      <button class="console-rail production-rail" id="production-rail" type="button"
+              aria-controls="production-drawer" aria-expanded="false"
+              title="Full production — run every missing or stale stage">
+        <svg class="rail-progress" viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+          <circle class="rail-progress-track" cx="18" cy="18" r="15"></circle>
+          <circle class="rail-progress-fill" id="production-ring" cx="18" cy="18" r="15"
+                  stroke-dasharray="94.25" stroke-dashoffset="94.25"
+                  transform="rotate(-90 18 18)"></circle>
+        </svg>
+        <span id="production-rail-label">Run</span>
+      </button>
+
+      <button class="console-rail" id="ai-console-rail" type="button"
+              aria-controls="ai-console" aria-expanded="false"
+              title="AI console — prompts, answers and the active run">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none"
+             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+          <path d="M7 9l3 3-3 3"></path>
+          <path d="M13 15h4"></path>
+        </svg>
+        <span>AI</span>
+      </button>
+
+      <aside id="ai-console" hidden aria-label="AI call console">
+        <div class="ai-console-head">
+          <strong>AI console</strong>
+          <span class="muted small" id="ai-console-count"></span>
+          <span class="ai-console-actions">
+            <button class="btn btn-ghost" id="ai-console-refresh" type="button">Refresh</button>
+            <button class="btn btn-ghost" id="ai-console-clear" type="button" title="Delete the stored calls">Clear</button>
+            <button class="btn btn-ghost" id="ai-console-close" type="button" title="Close (the console icon stays)">✕</button>
+          </span>
+        </div>
+        <div class="ai-console-run" id="ai-console-run">
+          <div class="ai-run-line">
+            <span class="ai-run-dot" aria-hidden="true"></span>
+            <span class="ai-run-title" id="ai-console-active">No active run.</span>
+            <span class="ai-run-elapsed" id="ai-console-elapsed"></span>
+          </div>
+          <div class="ai-run-detail" id="ai-console-detail" hidden></div>
+          <div class="ai-run-progress" id="ai-console-progress" aria-hidden="true" hidden>
+            <span class="ai-run-fill" id="ai-console-progress-fill"></span>
+          </div>
+          <div class="ai-run-note" id="ai-console-note" hidden></div>
+        </div>
+        <div class="ai-console-body" id="ai-console-body">
+          <p class="muted small">Loading calls…</p>
+        </div>
+      </aside>
+
+      <aside id="production-drawer" hidden aria-label="Full production">
+        <div class="drawer-head">
+          <strong>Full production</strong>
+          <span class="prod-status" id="production-status-pill">Idle</span>
+          <span class="drawer-head-actions">
+            <button class="btn btn-ghost" id="production-refresh" type="button" title="Re-read the run and checklist">Refresh</button>
+            <button class="btn btn-ghost" id="production-close" type="button" title="Close (the rail icon stays)">✕</button>
+          </span>
+        </div>
+        <div class="drawer-scroll">
+          <div class="prod-overview">
+            <div class="prod-topline">
+              <span class="prod-percent" id="production-percent">0%</span>
+              <div class="prod-progress" id="production-progress" role="progressbar"
+                   aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Production progress">
+                <span class="prod-progress-fill" id="production-progress-fill"></span>
+              </div>
+            </div>
+            <div class="prod-counts" id="production-counts"></div>
+            <p class="prod-summary-line" id="production-summary">Reuses everything current; only missing or stale work runs.</p>
+            <p class="prod-error" id="production-error" hidden></p>
+            <p class="prod-next" id="production-next"></p>
+          </div>
+
+          <details class="prod-fold" id="production-delta-fold" open>
+            <summary><span>Run summary</span><span class="fold-note" id="production-delta-note"></span></summary>
+            <div id="production-delta" class="prod-delta"></div>
+          </details>
+
+          <details class="prod-fold" id="production-preflight-fold" open>
+            <summary><span>Pre-flight</span><span class="fold-note" id="production-preflight-note"></span></summary>
+            <div id="production-preflight" class="stack small"></div>
+          </details>
+
+          <p class="prod-gate" id="production-gate" hidden></p>
+
+          <div class="prod-actions">
+            <button class="btn btn-primary" id="production-toggle" type="button" title="Run every missing or stale stage, then export">Start production</button>
+            <button class="btn btn-ghost" id="production-cancel" type="button" title="Stop the run; completed assets stay">Cancel</button>
+            <label class="inline-check" title="Approve each generated asset as it is made">
+              <input type="checkbox" id="production-auto-approve" checked> Auto-approve
+            </label>
+          </div>
+
+          <div class="prod-lock-actions" title="Lock approved work so generation cannot replace it">
+            <span class="muted small">Locks</span>
+            <button class="btn btn-ghost" type="button" data-lock-step="characters">Lock characters</button>
+            <button class="btn btn-ghost" type="button" data-lock-step="images">Lock images &amp; clips</button>
+            <button class="btn btn-ghost" type="button" data-lock-step="sound">Lock sound</button>
+            <button class="btn btn-ghost" type="button" data-lock-step="all">Lock all ready</button>
+            <button class="btn btn-ghost" type="button" data-unlock-all>Unlock all</button>
+          </div>
+
+          <details class="prod-fold" id="production-review-fold" open>
+            <summary><span>Review queue</span><span class="fold-note" id="production-review-note"></span></summary>
+            <div class="prod-review-actions">
+              <button class="btn" id="production-approve-all" type="button"
+                      title="Approve every asset waiting for review; asks first">Approve all ready</button>
+            </div>
+            <div id="production-review" class="production-review"></div>
+          </details>
+
+          <details class="prod-fold" id="production-progress-fold">
+            <summary><span>Progress by scene</span><span class="fold-note" id="production-scene-note"></span></summary>
+            <div id="scene-checklist" class="scene-checklist"></div>
+          </details>
+
+          <details class="prod-fold" id="production-checks-fold">
+            <summary><span>Open checks</span><span class="fold-note" id="production-checks-note"></span></summary>
+            <div id="production-checks" class="stack small"></div>
+          </details>
+
+          <details class="prod-fold" id="production-log-fold">
+            <summary><span>Run log</span><span class="fold-note" id="production-log-note"></span></summary>
+            <div id="production-log" class="production-log"></div>
+          </details>
+
+          <details class="prod-fold" id="production-details-fold">
+            <summary><span>Run details</span><span class="fold-note" id="production-details-note"></span></summary>
+            <div id="production-details" class="prod-details"></div>
+          </details>
+        </div>
+      </aside>
+
+      <div class="job-bar" id="job-bar" hidden role="status" aria-live="polite">
+        <span class="spinner" id="job-spinner" aria-hidden="true"></span>
+        <span class="job-mark" id="job-mark" hidden aria-hidden="true"></span>
+        <div class="job-text">
+          <div class="job-head">
+            <strong id="job-message">Working…</strong>
+            <span class="job-elapsed" id="job-elapsed" hidden></span>
+          </div>
+          <div class="muted small" id="job-detail"></div>
+          <div class="job-progress" id="job-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Job progress" hidden>
+            <span class="job-progress-fill" id="job-progress-fill"></span>
+          </div>
+        </div>
+        <div class="job-actions">
+          <button class="btn" id="job-pause" type="button" title="Hold this job at its next step; a call already running finishes first">Pause</button>
+          <button class="btn btn-danger" id="job-cancel" type="button" title="Ask the engine to stop this job">Cancel</button>
+          <button class="btn" id="job-reset" type="button" title="Stop waiting now, even if the engine is wedged">Reset</button>
+        </div>
+      </div>
+
+      <p class="empty" id="story-empty">
+        Loading story…
+      </p>
+
+      <div id="story-editor" hidden>
+        <div class="panel" data-steps="story">
+          <div class="panel-head">
+            <h3>Story</h3>
+            <span class="muted" id="story-version-label"></span>
+            <span id="story-lock-slot"></span>
+          </div>
+          <div class="field">
+            <label for="story-title">Title</label>
+            <input id="story-title" type="text" maxlength="200">
+          </div>
+          <div class="field">
+            <label for="story-logline">Logline</label>
+            <input id="story-logline" type="text" maxlength="400">
+          </div>
+          <div class="field">
+            <label for="story-synopsis">Synopsis</label>
+            <textarea id="story-synopsis" rows="4"></textarea>
+          </div>
+          <div class="field">
+            <label>Visual style <span class="muted small">(whole project)</span></label>
+            <p class="story-style-value" id="story-style-value"></p>
+          </div>
+          <div class="story-actions">
+            <button class="btn" id="edit-story-btn" type="button"
+                    title="Make the title, logline and synopsis editable">Edit story</button>
+            <button class="btn" id="regenerate-story-btn" type="button" aria-expanded="false"
+                    title="Open the brief to change the idea, style or length and generate again">Regenerate story</button>
+            <button class="btn btn-danger" id="delete-story-btn" type="button"
+                    title="Delete this story and everything generated from its scenes">Delete story</button>
+            <span class="muted small" id="story-mode-note"></span>
+          </div>
+        </div>
+
+        <div class="panel" data-steps="script,images,sound">
+          <div class="panel-head">
+            <h3>Scenes <span class="muted" id="scene-count"></span></h3>
+            <button class="btn" id="dialogue-review-btn" type="button" hidden
+                    title="Open every dialogue line that still needs a fresh take">Review untested lines</button>
+            <span class="script-bar">
+              <select id="script-scene-select" class="mini-select" title="Scene to edit"></select>
+              <input id="rewrite-instruction" class="rewrite-input" type="text" maxlength="240"
+                     placeholder="What to change? (optional)">
+              <button class="btn" id="rewrite-scenes-btn" type="button"
+                      title="Rewrite the script; a locked script is refused, so unlock it first">Rewrite script</button>
+              <button class="btn" id="add-scene-btn" type="button"
+                      title="Add a scene by hand after the last one; save the story to keep it">+ Add scene</button>
+              <span id="script-lock-slot"></span>
+            </span>
+            <div class="media-bar">
+              <select id="batch-scope" class="mini-select" title="Which engine settings a batch should use">
+                <option value="defaults">Batch: project defaults</option>
+                <option value="scenes">Batch: each scene's choice</option>
+              </select>
+              <details class="engine-defaults" id="engine-defaults">
+                <summary title="Engines used by batches and by scenes without an override">Engine defaults</summary>
+                <div class="engine-defaults-fields" id="engine-defaults-fields"></div>
+              </details>
+              <button class="btn btn-primary" id="all-images-btn" type="button"
+                      title="Draw every scene that has no approved image, in one job">Generate all images</button>
+              <button class="btn" id="all-clips-btn" type="button"
+                      title="Animate every scene that has an approved image and no clip yet; scenes that already have one are skipped">Generate all clips</button>
+              <button class="btn" id="all-voice-btn" type="button"
+                      title="Voice every scene with dialogue or narration that has no voice yet; voiced scenes are skipped">Generate all voice</button>
+              <button class="btn" id="all-lines-btn" type="button"
+                      title="Voice every dialogue line that has no current take, across all scenes; existing takes are kept">Voice missing lines</button>
+              <button class="btn" id="all-subtitles-btn" type="button"
+                      title="Write subtitles for every scene that has none yet; scenes that already have them are skipped">Generate all subtitles</button>
+              <span class="muted small" id="media-provider-note"></span>
+            </div>
+          </div>
+          <p class="muted small readonly-note" id="script-step-note">
+            One scene at a time — pick it above. Dialogue is generated as spoken text; use
+            <strong>Naturalize / correct dialogue…</strong> to review a local model's version,
+            fix it, and accept it. Pictures, voice and subtitles belong to the later steps.
+          </p>
+          <details class="dialogue-review" id="dialogue-review-fold" hidden>
+            <summary><span>Untested dialogue</span><span class="fold-note" id="dialogue-review-note"></span></summary>
+            <p class="muted small">
+              These lines have no current take, or their screenplay or accepted spoken text changed.
+              Open one to test it; the list is project-wide, not just the selected scene.
+            </p>
+            <div id="dialogue-review-list" class="dialogue-review-list"></div>
+          </details>
+          <div id="story-scenes" class="stack"></div>
+        </div>
+
+        <div class="panel" data-steps="characters">
+          <div class="panel-head">
+            <h3>Characters <span class="muted" id="character-count"></span></h3>
+            <button class="btn" id="all-references-btn" type="button"
+                    title="Draw a reference for every character that has no approved sheet yet; locked characters and finished sheets are skipped">Generate missing references</button>
+            <button class="btn" id="add-character-btn" type="button">+ Add character</button>
+          </div>
+          <div id="story-characters" class="stack"></div>
+        </div>
+
+        <div class="lightbox" id="image-lightbox" role="dialog" aria-modal="true" aria-label="Image preview" hidden>
+          <button class="btn btn-ghost lightbox-close" type="button">Close</button>
+          <img id="image-lightbox-img" alt="">
+          <p class="lightbox-caption" id="image-lightbox-caption"></p>
+        </div>
+
+        <div class="modal-backdrop" id="nz-backdrop" hidden></div>
+        <div class="panel nz-modal" id="nz-modal" role="dialog" aria-modal="true"
+             aria-labelledby="nz-title" hidden>
+          <div class="panel-head">
+            <h3 id="nz-title">Dialogue — naturalize &amp; correct</h3>
+            <span class="muted small" id="nz-subtitle"></span>
+            <button class="btn btn-ghost nz-close" id="nz-close" type="button">Close</button>
+          </div>
+          <p class="help">
+            The screenplay stays as written. Naturalize proposes an everyday spoken version;
+            edit it, then accept it. The accepted text is what gets voiced and subtitled.
+          </p>
+          <div id="nz-body" class="stack"></div>
+        </div>
+
+        <div class="modal-backdrop" id="drawthings-backdrop" hidden></div>
+        <div class="panel" id="drawthings-panel" role="dialog" aria-modal="true" aria-labelledby="dt-title" hidden>
+          <div class="panel-head">
+            <h3 id="dt-title">Draw Things</h3>
+            <span class="muted small" id="dt-mode"></span>
+          </div>
+          <p class="help" id="dt-detail">
+            Prepare character, scene, location, prop or free-form concepts for Draw Things,
+            then import the image you generated there.
+          </p>
+          <div class="drawthings-grid">
+            <div class="field">
+              <label for="dt-target">Stage</label>
+              <select id="dt-target"></select>
+            </div>
+            <div class="field">
+              <label for="dt-entity">Subject</label>
+              <select id="dt-entity"></select>
+            </div>
+            <div class="field">
+              <label for="dt-model">Model</label>
+              <select id="dt-model"></select>
+            </div>
+            <div class="field">
+              <label for="dt-size">Canvas</label>
+              <select id="dt-size">
+                <option value="1080x1920">9:16 · 1080×1920</option>
+                <option value="1920x1080">16:9 · 1920×1080</option>
+                <option value="1088x1088">1:1 · 1088×1088</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dt-count">Images</label>
+              <select id="dt-count">
+                <option value="1">1</option>
+                <option value="2">2</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="dt-prompt">Prompt</label>
+            <textarea id="dt-prompt" class="subtitle-text" rows="6"></textarea>
+          </div>
+          <div class="field">
+            <label for="dt-negative">Negative prompt</label>
+            <textarea id="dt-negative" class="subtitle-text" rows="2"></textarea>
+          </div>
+          <details class="drawthings-advanced">
+            <summary>Advanced settings (mirror these in Draw Things)</summary>
+            <div class="drawthings-grid">
+              <div class="field">
+                <label for="dt-steps">Steps</label>
+                <input id="dt-steps" type="number" min="1" max="150" value="8" />
+              </div>
+              <div class="field">
+                <label for="dt-guidance">Guidance (CFG)</label>
+                <input id="dt-guidance" type="number" min="0" max="30" step="0.1" value="1" />
+              </div>
+              <div class="field">
+                <label for="dt-seed">Seed (-1 = random)</label>
+                <input id="dt-seed" type="number" value="-1" />
+              </div>
+              <div class="field">
+                <label for="dt-sampler">Sampler</label>
+                <input id="dt-sampler" type="text" maxlength="60" placeholder="Draw Things default" />
+              </div>
+            </div>
+            <p class="muted small" id="dt-models"></p>
+          </details>
+          <div class="card-actions">
+            <button class="btn" id="dt-suggest" type="button">Rebuild prompt</button>
+            <button class="btn" id="dt-generate" type="button"
+                    title="Draw the image now with the selected engine and model">Generate image now</button>
+            <button class="btn btn-primary" id="dt-prepare" type="button">Prepare for Draw Things</button>
+            <button class="btn" id="dt-copy" type="button" disabled>Copy prompt + settings</button>
+            <label class="btn file-btn">
+              <span>Import image</span>
+              <input id="dt-import" type="file" accept="image/png,image/jpeg,image/webp" />
+            </label>
+          </div>
+          <div class="drawthings-status">
+            <span class="badge" id="dt-status">Not started</span>
+            <span class="muted small" id="dt-job-note"></span>
+          </div>
+          <div id="dt-sheet" class="drawthings-sheet"></div>
+          <div id="dt-gallery" class="drawthings-gallery"></div>
+        </div>
+
+        <div class="panel" id="soundtrack-panel" data-steps="sound">
+          <div class="panel-head">
+            <h3>Soundtrack</h3>
+            <span class="muted small" id="music-note"></span>
+          </div>
+          <p class="help">
+            One music bed plays under the whole video at a low level with fades. Each scene can also
+            have one sound effect, mixed at the start of that scene.
+          </p>
+          <div class="field">
+            <label for="music-style">Mood / style</label>
+            <input id="music-style" type="text" maxlength="80" placeholder="warm, hopeful, slow strings" />
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-primary" id="music-generate-btn" type="button">Generate music bed</button>
+            <label class="btn file-btn">
+              <span>Upload music</span>
+              <input id="music-upload" type="file" accept="audio/*" />
+            </label>
+          </div>
+          <div id="music-list" class="stack"></div>
+        </div>
+
+        <div class="panel" id="lipsync-panel" data-steps="sound">
+          <div class="panel-head">
+            <h3>Lip sync</h3>
+            <button class="btn" id="all-lipsync-btn" type="button"
+                    title="Sync every scene that needs lip sync and has no synced clip yet; scenes already done are skipped">Generate all lip sync</button>
+            <span class="muted small" id="lipsync-note"></span>
+          </div>
+          <p class="help">
+            A scene whose characters speak on camera needs a lip-synced clip, or their mouth will
+            not match the narration. Open a scene to prepare or import it — the Lip sync box sits
+            under Narration in every scene card above.
+          </p>
+          <div id="lipsync-list" class="stack small"></div>
+        </div>
+
+        <div class="panel" id="preview-panel" data-steps="preview">
+          <div class="panel-head">
+            <h3>Review cut <span class="optional">optional</span></h3>
+            <select id="preview-scene" class="mini-select" title="Which scene to preview"></select>
+            <span class="muted small" id="preview-meta"></span>
+          </div>
+          <p class="help">
+            Optional review cut: one scene at a time, with the clip the render will use, its
+            speech, the scene effect and the subtitle cues. Fix timing or lip sync here before
+            the whole film is assembled.
+          </p>
+
+          <details class="preview-fold" open>
+            <summary>Player &amp; mix</summary>
+            <div class="preview-stage is-empty" id="preview-stage"></div>
+            <div class="preview-controls">
+              <label class="field compact">
+                <span>Voice</span>
+                <select id="preview-voice">
+                  <option value="dialogue">Dialogue lines</option>
+                  <option value="narration">Whole-scene narration</option>
+                  <option value="none">No voice</option>
+                </select>
+              </label>
+              <label class="inline-check"><input type="checkbox" id="preview-sfx" checked> Scene effect</label>
+              <label class="inline-check"><input type="checkbox" id="preview-music"> Music bed</label>
+              <label class="inline-check"><input type="checkbox" id="preview-subs" checked> Subtitles overlay</label>
+              <button class="btn btn-primary" id="preview-build" type="button">Build review cut</button>
+            </div>
+            <p class="muted small" id="preview-note"></p>
+          </details>
+
+          <details class="preview-fold">
+            <summary>Timeline</summary>
+            <p class="muted small" id="preview-timeline-note">
+              Drag a line's start, or type its trim in/out. Starting a line by hand pins it;
+              the other lines re-fit around it.
+            </p>
+            <div id="preview-timeline" class="preview-timeline"></div>
+          </details>
+
+          <details class="preview-fold">
+            <summary>Lip sync</summary>
+            <div id="preview-lipsync" class="preview-lipsync"></div>
+          </details>
+        </div>
+
+        <div class="panel" id="export-panel" data-steps="render">
+          <div class="panel-head">
+            <h3>Final assembly</h3>
+            <span class="muted small" id="export-note"></span>
+          </div>
+          <p class="help">
+            Joins every approved clip in story order, adds each scene's narration, writes subtitles,
+            and saves an MP4 into this project's <code>exports/</code> folder.
+          </p>
+          <div class="card-actions">
+            <label class="field small">
+              <span>Scene transitions</span>
+              <select id="transition-select">
+                <option value="cut">Hard cuts (fastest)</option>
+                <option value="dissolve" selected>Dissolve (cinematic)</option>
+                <option value="fadeblack">Fade through black</option>
+                <option value="wipe">Wipe</option>
+              </select>
+            </label>
+            <button class="btn btn-primary" id="render-btn" type="button">Render final video</button>
+          </div>
+          <div id="exports-list" class="stack"></div>
+        </div>
+
+        <div class="save-bar">
+          <button class="btn btn-primary" id="save-story-btn" type="button">Save as new version</button>
+          <button class="btn btn-ghost" id="discard-draft-btn" type="button" hidden
+                  title="Throw away the autosaved editor draft and reload the saved version">Discard draft</button>
+          <span class="muted" id="save-status"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="tools-drawer" hidden aria-label="Local tools">
+    <div class="drawer-head">
+      <strong>Tools</strong>
+      <span class="tools-load" id="tools-load">Checking…</span>
+      <span class="drawer-head-actions">
+        <button class="btn btn-ghost" id="tools-refresh" type="button" title="Re-read every tool and system stat">Refresh</button>
+        <button class="btn btn-ghost" id="tools-close" type="button" title="Close">✕</button>
+      </span>
+    </div>
+    <div class="drawer-scroll tools-scroll">
+      <section class="tools-stats" id="tools-stats" aria-live="polite">
+        <p class="muted small">Reading this Mac…</p>
+      </section>
+      <div class="tools-actionbar">
+        <div>
+          <strong id="tools-summary">Local tools</strong>
+          <p class="muted small tools-note" id="tools-note" role="status" aria-live="polite">Checking what is installed and running.</p>
+        </div>
+        <button class="btn btn-primary" id="tools-start-missing" type="button" disabled
+                title="Start every stopped tool that has a safe start command">Start missing</button>
+      </div>
+      <div id="tools-list" class="tools-list"></div>
+    </div>
+  </aside>
+
+  <aside id="models-drawer" hidden aria-label="Models and performance">
+    <div class="drawer-head">
+      <strong>Models &amp; Performance</strong>
+      <span class="tools-load" id="models-load">Reading hardware…</span>
+      <span class="drawer-head-actions">
+        <button class="btn btn-ghost" id="models-refresh" type="button" title="Re-read hardware, models and benchmarks">Refresh</button>
+        <button class="btn btn-ghost" id="models-close" type="button" title="Close">✕</button>
+      </span>
+    </div>
+    <div class="drawer-scroll models-scroll" id="models-body">
+      <p class="muted small">Reading this Mac…</p>
+    </div>
+  </aside>
+
+  <footer>
+    <span id="data-dir">Data folder: …</span>
+    <span class="dot">·</span>
+    <span id="app-version"></span>
+    <span class="dot">·</span>
+    <span>Local only — nothing leaves this Mac.</span>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script defer src="/static/js/app.js"></script>
+  <script defer src="/static/js/tools.js"></script>
+  <script defer src="/static/js/models.js"></script>
+  <script type="module" src="/static/js/story.js"></script>
+  <script defer src="/static/js/aiconsole.js"></script>
+  <script defer src="/static/js/flow.js"></script>
+  <script defer src="/static/js/pipeline.js"></script>
+  <script defer src="/static/js/preview.js"></script>
+</body>
+</html>

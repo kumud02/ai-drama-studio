@@ -1,0 +1,13 @@
+# Tooling configuration. Runtime dependencies stay in requirements.txt; this
+# file only configures the linter.
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+# Generated media, virtualenvs and uploaded attachments are not source.
+extend-exclude = [".venv", ".venv-tts", "data", ".cloud-attachments"]
+
+[tool.ruff.lint]
+# Ruff's defaults: pycodestyle errors and pyflakes. These catch real mistakes
+# (unused imports, undefined names, shadowed imports) without a style overhaul.
+select = ["E4", "E7", "E9", "F"]

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-tts/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Local configuration and runtime state
+.env
+.server.pid
+.server.log
+*.log
+logs/
+
+# Tool / editor scratch folders
+.cloud-attachments/
+.freebuff/
+.DS_Store
+
+# Generated media and databases (projects live here)
+data/
+*.db
+*.db-wal
+*.db-shm
